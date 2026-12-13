@@ -14,7 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from virtual_leaf_vof_case import advect_fraction
+from virtual_leaf_vof import advect_fraction
 
 
 def laplacian(field: np.ndarray) -> np.ndarray:
@@ -30,6 +30,7 @@ def laplacian(field: np.ndarray) -> np.ndarray:
 
 def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict[str, float]]]:
     rng = np.random.default_rng(seed)
+    # Rectangular computational domain: 72 columns by 28 rows.
     columns, rows = 72, 28
     dt = 0.18
     dx = dy = 1.0
@@ -44,9 +45,7 @@ def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndar
 
     x, y = np.meshgrid(np.arange(columns) + 0.5, np.arange(rows) + 0.5)
     auxin = np.zeros((rows, columns), dtype=float)
-    alpha = (y < 11.0 + 1.2 * np.sin(2.0 * np.pi * x / columns)).astype(float)
-    alpha += 0.04 * rng.random((rows, columns)) * (alpha > 0.0)
-    alpha = np.clip(alpha, 0.0, 1.0)
+    alpha = (y < 11.0).astype(float)
     length = np.ones_like(alpha)
     width = np.ones_like(alpha)
     source = np.exp(-x / 5.0) * (1.0 + 0.02 * rng.standard_normal((rows, columns)))
@@ -101,9 +100,11 @@ def write_outputs(output_dir: Path, alpha: np.ndarray, auxin: np.ndarray, length
 
     image = axes[0, 0].pcolormesh(x_edges, y_edges, alpha, cmap="Blues", vmin=0, vmax=1, shading="flat", edgecolors="white", linewidth=0.08)
     axes[0, 0].contour(alpha, levels=[0.5], colors="crimson", linewidths=1.5, extent=(0, columns, 0, rows))
-    axes[0, 0].set_title("Coupled water fraction $\\alpha$")
+    axes[0, 0].set_title("Coupled water fraction $\\alpha$ on rectangular domain")
     axes[0, 0].set_xlabel("Cell column")
     axes[0, 0].set_ylabel("Cell row")
+    axes[0, 0].set_xlim(0, columns)
+    axes[0, 0].set_ylim(0, rows)
     axes[0, 0].set_aspect("equal")
     figure.colorbar(image, ax=axes[0, 0], label="water fraction (air = $1-\\alpha$)")
 
