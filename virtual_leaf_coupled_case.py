@@ -30,25 +30,28 @@ def laplacian(field: np.ndarray) -> np.ndarray:
 
 def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict[str, float]]]:
     rng = np.random.default_rng(seed)
-    # Rectangular computational domain: 72 columns by 28 rows.
-    columns, rows = 72, 28
-    dt = 0.18
+    # Shared parameters used in both configurations.
+    columns, rows = 48, 18
+    dt = 0.05
     dx = dy = 1.0
-    diffusion = 0.16
-    auxin_decay = 0.03
-    source_strength = 1.2
-    base_growth = 0.002
-    auxin_growth = 0.035
+    diffusion = 0.18
+    auxin_decay = 0.035
+    source_strength = 1.6
+    base_growth = 0.003
+    auxin_growth = 0.040
     half_saturation = 0.35
-    turgor = 0.9
+    turgor = 0.85
     wall_resistance = 0.55
+    anisotropy = 2.8
 
     x, y = np.meshgrid(np.arange(columns) + 0.5, np.arange(rows) + 0.5)
     auxin = np.zeros((rows, columns), dtype=float)
     alpha = (y < 11.0).astype(float)
     length = np.ones_like(alpha)
     width = np.ones_like(alpha)
-    source = np.exp(-x / 5.0) * (1.0 + 0.02 * rng.standard_normal((rows, columns)))
+    source = np.exp(-x / 3.0) * (
+        1.0 + 0.015 * rng.standard_normal((rows, columns))
+    )
     source = np.maximum(source, 0.0)
     base_u = np.full_like(alpha, 0.22)
     base_v = 0.035 * np.sin(2.0 * np.pi * x / columns)
@@ -76,7 +79,7 @@ def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndar
 
         auxin += dt * (diffusion * laplacian(auxin) - auxin_decay * auxin + source_strength * source)
         auxin = np.maximum(auxin, 0.0)
-        length *= np.exp(2.8 * growth * dt)
+        length *= np.exp(anisotropy * growth * dt)
         width *= np.exp(growth * dt)
 
         # Tissue expansion contributes a small upward fluid velocity.
