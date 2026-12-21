@@ -29,7 +29,7 @@ L(t+dt) = L(t) exp(anisotropy g dt)
 W(t+dt) = W(t) exp(g dt)
 ```
 
-For a paper, report the grid (`48 x 18` cells), time step (`0.05`), diffusion
+The grid (`48 x 18` cells), time step (`0.05`), diffusion
 coefficient (`0.18`), auxin decay (`0.035`), turgor (`0.85`), wall resistance
 (`0.55`), and random seed (`7`). These are dimensionless demonstration
 parameters unless calibrated to experimental units.
