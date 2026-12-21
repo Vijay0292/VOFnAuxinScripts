@@ -52,15 +52,9 @@ def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndar
 
     history: list[dict[str, float]] = []
     for step in range(steps + 1):
-        if step:
-            auxin += dt * (diffusion * laplacian(auxin) / dx**2 - auxin_decay * auxin + source_strength * source)
-            auxin = np.maximum(auxin, 0.0)
-
-            auxin_response = auxin / (half_saturation + auxin)
-            pressure_factor = turgor / (turgor + wall_resistance)
-            growth = (base_growth + auxin_growth * auxin_response) * pressure_factor
-            length *= np.exp(anisotropy * growth * dt)
-            width *= np.exp(growth * dt)
+        auxin_response = auxin / (half_saturation + auxin)
+        pressure_factor = turgor / (turgor + wall_resistance)
+        growth = (base_growth + auxin_growth * auxin_response) * pressure_factor
 
         history.append(
             {
@@ -71,6 +65,13 @@ def simulate(steps: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndar
                 "leaf_width": float(width.sum(axis=0).mean()),
             }
         )
+        if step == steps:
+            break
+
+        auxin += dt * (diffusion * laplacian(auxin) / dx**2 - auxin_decay * auxin + source_strength * source)
+        auxin = np.maximum(auxin, 0.0)
+        length *= np.exp(anisotropy * growth * dt)
+        width *= np.exp(growth * dt)
 
     return auxin, length, width, history
 
