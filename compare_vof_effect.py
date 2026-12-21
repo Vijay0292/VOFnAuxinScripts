@@ -14,46 +14,35 @@ from virtual_leaf_coupled_case import simulate as simulate_with_vof
 
 
 def run_comparison(steps: int, seed: int) -> tuple[list[dict[str, float]], dict[str, float]]:
-    coupled_dt = 0.18
-    no_vof_dt = 0.05
-    no_vof_steps = round(steps * coupled_dt / no_vof_dt)
-    _, _, _, no_vof_history = simulate_without_vof(no_vof_steps, seed=seed)
+    _, _, _, no_vof_history = simulate_without_vof(
+        steps, seed=seed
+    )
     _, _, _, with_vof_history = simulate_with_vof(steps, seed=seed)
     no_vof_initial = no_vof_history[0]["leaf_length"]
     with_vof_initial = with_vof_history[0]["mean_cell_length"]
-    rows: list[dict[str, float]] = []
-
-    no_vof_times = np.array([row["time"] for row in no_vof_history])
-    coupled_times = np.array([row["time"] for row in with_vof_history])
-    no_vof_growth = np.interp(
-        coupled_times,
-        no_vof_times,
-        [row["leaf_length"] / no_vof_initial for row in no_vof_history],
-    )
-    no_vof_auxin = np.interp(
-        coupled_times,
-        no_vof_times,
-        [row["mean_auxin"] for row in no_vof_history],
-    )
-
-    for index, with_vof in enumerate(with_vof_history):
-        no_vof_growth_at_time = no_vof_growth[index]
-        with_vof_growth = with_vof["mean_cell_length"] / with_vof_initial
-        rows.append(
-            {
-                "time": with_vof["time"],
-                "growth_without_vof": no_vof_growth_at_time,
-                "growth_with_vof": with_vof_growth,
-                "mean_auxin_without_vof": no_vof_auxin[index],
-                "mean_auxin_with_vof": with_vof["mean_auxin"],
-                "water_fraction_with_vof": with_vof["mean_water_fraction"],
-                "growth_difference_percent": (
-                    100.0
-                    * (with_vof_growth - no_vof_growth_at_time)
-                    / no_vof_growth_at_time
-                ),
-            }
+    rows = []
+    for no_vof, with_vof in zip(
+        no_vof_history, with_vof_history
+    ):
+        no_vof_growth = (
+            no_vof["leaf_length"] / no_vof_initial
         )
+        with_vof_growth = (
+            with_vof["mean_cell_length"] / with_vof_initial
+        )
+        difference = (
+            100.0 * (with_vof_growth - no_vof_growth)
+            / no_vof_growth
+        )
+        rows.append({
+            "time": no_vof["time"],
+            "growth_without_vof": no_vof_growth,
+            "growth_with_vof": with_vof_growth,
+            "mean_auxin_without_vof": no_vof["mean_auxin"],
+            "mean_auxin_with_vof": with_vof["mean_auxin"],
+            "water_fraction_with_vof": with_vof["mean_water_fraction"],
+            "growth_difference_percent": difference,
+        })
 
     final = rows[-1]
     summary = {
